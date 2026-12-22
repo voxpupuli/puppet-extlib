@@ -44,4 +44,22 @@ describe 'extlib::ip_to_cron' do
 
     it { is_expected.to run.and_return(['*', [0, 30]]) }
   end
+
+  describe 'method parameter' do
+    let(:facts) { { networking: { ip: '10.0.0.150' } } }
+
+    it 'defaults to last_octet' do
+      is_expected.to run.with_params(3600, 'last_octet').and_return(['*', [30]])
+    end
+
+    it 'rejects unknown methods' do
+      is_expected.to run.with_params(3600, 'md5').and_raise_error(ArgumentError)
+    end
+
+    context 'with crc32' do
+      it { is_expected.to run.with_params(3600, 'crc32').and_return(['*', [12]]) }
+      it { is_expected.to run.with_params(1800, 'crc32').and_return(['*', [12, 42]]) }
+      it { is_expected.to run.with_params(7200, 'crc32').and_return([[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22], 12]) }
+    end
+  end
 end
