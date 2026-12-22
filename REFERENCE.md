@@ -25,7 +25,7 @@
 * [`extlib::get_ip_in_cidr`](#extlib--get_ip_in_cidr): Retrieves an IP inside of a CIDR based on an index
 * [`extlib::has_module`](#extlib--has_module): A function that lets you know whether a specific module is on your modulepath.
 * [`extlib::ip6_normalize`](#extlib--ip6_normalize): Normalizes an IPv6 address for comparison
-* [`extlib::ip_to_cron`](#extlib--ip_to_cron): Provides a "random" value to cron based on the last bit of the machine IP address. used to avoid starting a certain cron job at the same time
+* [`extlib::ip_to_cron`](#extlib--ip_to_cron): Provides a "random" value to cron based on the machine IP address. used to avoid starting a certain cron job at the same time on all servers.
 * [`extlib::ip_to_reverse`](#extlib--ip_to_reverse): Returns the reverse of an IP address
 * [`extlib::is_in_cidr`](#extlib--is_in_cidr): Returns a boolean indicating whether an IP address is part of a network CIDR
 * [`extlib::last_in_cidr`](#extlib--last_in_cidr): Converts an IPv4 or IPv6 CIDR address of the form 192.0.2.1/24 or 2001:db8::1/64 into the last address in the network
@@ -867,28 +867,46 @@ The IPv6 address to normalize
 
 Type: Ruby 4.x API
 
-Provides a "random" value to cron based on the last bit of the machine IP address.
+Provides a "random" value to cron based on the machine IP address.
 used to avoid starting a certain cron job at the same time on all servers.
-Takes the runinterval in seconds as parameter and returns an array of [hour, minute]
+Takes the runinterval in seconds and optionally the method used to derive the
+value from the IP address, and returns an array of [hour, minute].
+
+The method `last_octet` (default) uses the last octet of the IP address, `crc32`
+uses the crc32 checksum of the whole IP address, which distributes better when
+the IP allocation follows a pattern.
+
+The `crc32` method needs the Ruby `zlib` library (Ruby standard library, optional
+dependency). It is only loaded when `crc32` is used.
 
 example usage
 ```
 ip_to_cron(3600) - returns [ '*', one value between 0..59 ]
 ip_to_cron(1800) - returns [ '*', an array of two values between 0..59 ]
 ip_to_cron(7200) - returns [ an array of twelve values between 0..23, one value between 0..59 ]
+ip_to_cron(3600, 'crc32') - returns [ '*', one value between 0..59 ], derived from the crc32 of the IP
 ```
 
-#### `extlib::ip_to_cron(Optional[Integer[1]] $runinterval)`
+#### `extlib::ip_to_cron(Optional[Integer[1]] $runinterval, Optional[Enum['last_octet', 'crc32']] $method)`
 
-Provides a "random" value to cron based on the last bit of the machine IP address.
+Provides a "random" value to cron based on the machine IP address.
 used to avoid starting a certain cron job at the same time on all servers.
-Takes the runinterval in seconds as parameter and returns an array of [hour, minute]
+Takes the runinterval in seconds and optionally the method used to derive the
+value from the IP address, and returns an array of [hour, minute].
+
+The method `last_octet` (default) uses the last octet of the IP address, `crc32`
+uses the crc32 checksum of the whole IP address, which distributes better when
+the IP allocation follows a pattern.
+
+The `crc32` method needs the Ruby `zlib` library (Ruby standard library, optional
+dependency). It is only loaded when `crc32` is used.
 
 example usage
 ```
 ip_to_cron(3600) - returns [ '*', one value between 0..59 ]
 ip_to_cron(1800) - returns [ '*', an array of two values between 0..59 ]
 ip_to_cron(7200) - returns [ an array of twelve values between 0..23, one value between 0..59 ]
+ip_to_cron(3600, 'crc32') - returns [ '*', one value between 0..59 ], derived from the crc32 of the IP
 ```
 
 Returns: `Array`
@@ -898,6 +916,12 @@ Returns: `Array`
 Data type: `Optional[Integer[1]]`
 
 The number of seconds to use as the run interval
+
+##### `method`
+
+Data type: `Optional[Enum['last_octet', 'crc32']]`
+
+How to derive the value from the IP address: `last_octet` (default) or `crc32`
 
 ### <a name="extlib--ip_to_reverse"></a>`extlib::ip_to_reverse`
 
